@@ -1,78 +1,207 @@
 # Playwright Python UI Automation Framework
 
-This framework is designed for UI automation using Playwright with Python.
+UI and API automation framework built with Playwright + pytest, following the Page Object Model pattern.
 
-## Structure
+---
 
-- `test/` - Test scenarios (format: scenario_test.py)
-- `src/pages/` - Page Object Models
-- `src/helpers/` - Utility functions
-- `src/fixtures/` - Test data and reusable fixtures
-- `results/` - Test results and reports
-- `config/` - Environment variables (.env files)
+## Project Structure
 
+```
+.
+├── config/                  # Environment variable files
+│   ├── .env.test
+│   ├── .env.stage
+│   └── .env.prod
+├── src/
+│   ├── pages/               # Page Object Models
+│   │   ├── home_page.py
+│   │   └── signin_page.py
+│   ├── fixtures/            # Pytest fixtures (browser, pages, api client)
+│   │   ├── pages_fixture.py
+│   │   └── api_fixture.py
+│   └── helpers/             # Shared utilities
+│       └── api_client.py
+├── test/                    # Test scenarios
+│   ├── login_scenario_test.py
+│   ├── rest_call_integration_test.py
+│   ├── sample_scenario_test.py
+│   └── sample_test.py
+├── results/                 # Generated reports (HTML, XML, screenshots)
+├── conftest.py
+├── pytest.ini
+└── requirements.txt
+```
 
-## Environments
-- `.env.prod` - Production
-- `.env.test` - Test
-- `.env.stage` - Stage
+---
 
-## Getting Started
-1. **Create a Python Virtual Environment**
-	 - Open a terminal at the project root (same level as this README).
-	 - Run:
-		 ```bash
-		 python3 -m venv venv
-		 ```
-	 - Activate the environment:
-		 - On macOS/Linux:
-			 ```bash
-			 source venv/bin/activate
-			 ```
-		 - On Windows:
-			 ```cmd
-			 venv\Scripts\activate
-			 ```
+## Setup
 
-2. **Upgrade pip (recommended):**
-	 ```bash
-	 pip install --upgrade pip
-	 ```
+### 1. Create and activate a virtual environment
 
-3. **Install required libraries:**
-	 - Install Playwright and pytest:
-		 ```bash
-		 pip install playwright pytest
-		 ```
-	 - (Optional) If you use environment variables from `.env` files:
-		 ```bash
-		 pip install python-dotenv
-		 ```
-	 - (Optional) For HTML reports:
-		 ```bash
-		 pip install pytest-html
-		 ```
+```bash
+python3 -m venv venv
+```
 
-4. **Install Playwright browsers:**
-	 - This step downloads the necessary browser binaries (Chromium, Firefox, WebKit) for Playwright to run tests.
-	 - Make sure you have installed Playwright in your virtual environment first (`pip install playwright`).
-	 - Run the following command (note the correct spelling: `playwright`, not `playright`):
-		 ```bash
-		 playwright install
-		 ```
-	 - If you see a 'command not found' error, ensure your virtual environment is activated and Playwright is installed. You can check by running:
-		 ```bash
-		 pip show playwright
-		 which playwright
-		 ```
-	 - If `which playwright` does not return a path, try reactivating your virtual environment or reinstalling Playwright:
-		 ```bash
-		 pip install --force-reinstall playwright
-		 ```
-	 - For more details, see the [Playwright Python docs](https://playwright.dev/python/docs/intro).
+macOS / Linux:
+```bash
+source venv/bin/activate
+```
 
-5. Configure environment variables
-6. Write tests in `test/` folder
+Windows:
+```cmd
+venv\Scripts\activate
+```
+
+### 2. Install dependencies
+
+```bash
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### 3. Install Playwright browsers
+
+```bash
+playwright install
+```
+
+> If you get `command not found`, make sure the virtual environment is active and run `pip show playwright` to confirm installation.
+
+### 4. Configure environment variables
+
+Copy the appropriate config file for your target environment and fill in the required values:
+
+```
+config/.env.test    ← used by default
+config/.env.stage
+config/.env.prod
+```
+
+Required variables:
+
+| Variable            | Description                                  |
+|---------------------|----------------------------------------------|
+| `BASE_URL`          | Base URL of the application under test       |
+| `USERNAME`          | Valid login email address                    |
+| `PASSWORD`          | Valid login password                         |
+| `INCORRECT_PASSWORD`| Invalid password for negative login tests    |
+| `HEADLESS`          | `true` to run headless, `false` for headed   |
+| `API_BASE_URL`      | Base URL for API tests                       |
+| `API_TIMEOUT`       | Request timeout in seconds (default: 30)     |
+| `API_RETRIES`       | Number of retries on failure (default: 3)    |
+| `API_BACKOFF_FACTOR`| Retry backoff multiplier (default: 0.3)      |
+
+---
+
+## Running Tests
+
+The active environment is controlled by the `ENV` variable (defaults to `test`):
+
+```bash
+ENV=test pytest      # uses config/.env.test  (default)
+ENV=stage pytest     # uses config/.env.stage
+ENV=prod pytest      # uses config/.env.prod
+```
+
+### Run all tests
+
+```bash
+pytest
+```
+
+### Run a specific test file
+
+```bash
+pytest test/login_scenario_test.py
+pytest test/rest_call_integration_test.py
+```
+
+### Run a single test by name
+
+```bash
+pytest test/login_scenario_test.py::test_successful_login
+pytest test/login_scenario_test.py::test_login_with_wrong_password
+pytest test/login_scenario_test.py::test_login_with_valid_email_only
+```
+
+### Run by marker
+
+```bash
+pytest -m login       # all login UI tests
+pytest -m positive    # positive test cases only
+pytest -m negative    # negative test cases only
+pytest -m api         # API integration tests only
+```
+
+Combine markers:
+
+```bash
+pytest -m "login and negative"   # negative login tests
+pytest -m "not api"              # exclude API tests
+```
+
+### Run in headed mode (visible browser)
+
+Set `HEADLESS=false` in your `.env` file, or override inline:
+
+```bash
+HEADLESS=false pytest test/login_scenario_test.py
+```
+
+### Run in parallel
+
+```bash
+pytest -n 4          # 4 parallel workers (requires pytest-xdist)
+pytest -n auto       # use all available CPU cores
+```
+
+---
+
+## Test Inventory
+
+### Login UI Tests — `test/login_scenario_test.py`
+
+| ID     | Test function                      | Markers            | Description                                                      |
+|--------|------------------------------------|--------------------|------------------------------------------------------------------|
+| UI-001 | `test_successful_login`            | `positive, login`  | Valid credentials → redirected home, account nav button visible  |
+| UI-002 | `test_login_with_wrong_password`   | `negative, login`  | Valid email + wrong password → authentication error displayed    |
+| UI-003 | `test_login_with_valid_email_only` | `negative, login`  | Valid email + no password → "Password is required" validation    |
+
+### API Integration Tests — `test/rest_call_integration_test.py`
+
+| Test function         | Markers | Description                              |
+|-----------------------|---------|------------------------------------------|
+| `test_get_post_by_id` | `api`   | GET /posts/1 returns 200 with correct id |
+| `test_create_post`    | `api`   | POST /posts returns 201 with correct body|
+
+---
+
+## Reports
+
+Reports are generated automatically after each run into the `results/` folder:
+
+| File                     | Format   | Description           |
+|--------------------------|----------|-----------------------|
+| `results/report.html`    | HTML     | Human-readable report |
+| `results/report.xml`     | JUnit XML| CI/CD compatible      |
+| `results/screenshots/`   | PNG      | Captured on test failure (named after the failing test) |
+
+Open the HTML report:
+
+```bash
+open results/report.html       # macOS
+start results/report.html      # Windows
+xdg-open results/report.html   # Linux
+```
+
+---
 
 ## Parallel Execution
-Configure Playwright to run tests in parallel using pytest or Playwright's built-in capabilities.
+
+Install `pytest-xdist` (already in `requirements.txt`) and pass `-n`:
+
+```bash
+pytest -n 4 -m login     # run login tests across 4 workers
+```
+
+> Note: each worker gets its own browser context, so tests are fully isolated.
