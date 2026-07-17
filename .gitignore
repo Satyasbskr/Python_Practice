@@ -7,3 +7,7 @@ __pycache__/
 config/.env.prod
 config/.env.stage
 config/.env.test
+
+# Ignore local virtual env and Playwright MCP session artifacts
+.venv/
+.playwright-mcp/

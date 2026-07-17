@@ -1,25 +1,17 @@
 """
-Template for Playwright UI test scenario
-Structure:
-- beforeAll: Log in to the application
-- test: Add test steps here
-- afterAll: Cleanup actions
+Template for new Kroger UI test scenarios.
+Copy this file, rename it following the convention: <feature>_scenario_test.py
+Add pytest markers from pytest.ini: positive, negative, login, api
 """
-# ...test code will go here...
-import re
-from playwright.sync_api import Page, expect
+import pytest
 
-def test_has_title(page: Page):
-    page.goto("https://playwright.dev/")
 
-    # Expect a title "to contain" a substring.
-    expect(page).to_have_title(re.compile("Playwright"))
-
-def test_get_started_link(page: Page):
-    page.goto("https://playwright.dev/")
-
-    # Click the get started link.
-    page.get_by_role("link", name="Get started").click()
-
-    # Expects page to have a heading with the name of Installation.
-    expect(page.get_by_role("heading", name="Installation")).to_be_visible()
+# Uncomment and fill in to create a new test:
+#
+# @pytest.mark.positive
+# @pytest.mark.<feature-tag>
+# def test_<feature>_<scenario>(pages):
+#     """UI-XXX - Scenario summary"""
+#     pages["home"].go_to_home(pages["base_url"])
+#     # Add test steps here using page object methods from src/pages/
+#     # Add assertions using playwright locator methods or plain assert statements
